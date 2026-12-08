@@ -1,0 +1,36 @@
+workflows:
+  motodash-unsigned:
+    name: MotoDash IPA (sin firma)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+      vars:
+        SCHEME: MotoDash
+        PROJECT: MotoDash.xcodeproj
+    scripts:
+      - name: Instalar XcodeGen
+        script: brew install xcodegen
+      - name: Generar proyecto Xcode
+        script: xcodegen generate
+      - name: Compilar app sin firma
+        script: |
+          set -o pipefail
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build | tee xcodebuild.log
+      - name: Empaquetar IPA
+        script: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/MotoDash.app Payload/
+          zip -r MotoDash.ipa Payload
+    artifacts:
+      - MotoDash.ipa
+      - xcodebuild.log
